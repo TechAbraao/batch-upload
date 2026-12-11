@@ -4,15 +4,15 @@ import (
   "github.com/gin-gonic/gin"
 )
 
-func ResponseSuccess(c *gin.Context, message string) {
-  c.JSON(200, gin.H{
+func ResponseSuccess(c *gin.Context, statusCode int, message string, data any) {
+  c.JSON(statusCode, gin.H{
 	"message": message,
-	"data": nil,
+	"data": data,
   })
 }
 
-func ResponseError(c *gin.Context, message string, data interface{}) {
-  c.JSON(400, gin.H{
+func ResponseError(c *gin.Context, statusCode int, message string, data any) {
+  c.JSON(statusCode, gin.H{
 	"message": message,
 	"data": data,
   })

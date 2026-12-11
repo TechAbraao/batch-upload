@@ -1,22 +1,24 @@
 package internal
 
 import (
+  "net/http"
   "github.com/gin-gonic/gin"
+  "github.com/google/uuid"
 )
 
 func GetUsers(c *gin.Context) {
-  users := []string{"Alice", "Bob", "Charlie"}
+  users := []Users{
+    {UUID: uuid.New().String(), Name: "John Doe", Password: "password123"},
+    {UUID: uuid.New().String(), Name: "Jane Smith", Password: "securepass"},
+  }
 
-  c.JSON(200, gin.H{
-	"message": "Users retrieved successfully",
-	"data": users,
-  })
+  ResponseSuccess(c, http.StatusOK, "Users retrieved successfully", users)
+}
+
+func PostUsers(c *gin.Context) {
+
 }
 
 func GetPing(c *gin.Context) {
-	
-  c.JSON(200, gin.H{
-	"message": "pong",
-	"data": nil,
-  })
+  ResponseSuccess(c, http.StatusOK, "pong", nil)
 }
