@@ -1,24 +1,20 @@
 package internal
 
 import (
-  "net/http"
   "github.com/gin-gonic/gin"
 )
 
 func SetupRouter() *gin.Engine {
-  router := gin.Default()
+    router := gin.Default()
+	api := router.Group("/api")
 
-  router.GET("/api/ping", func(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-	  "message": "pong",
-	})
-  })
+	{
+		api.GET("/ping", GetPing)
+		api.GET("/users", GetUsers)
+		api.POST("/users", nil)
+		api.DELETE("/users/:id", nil)
+		api.POST("/users/batch", nil)
+	}
 
-  router.GET("/api/users", func(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-	  "users": []string{"Alice", "Bob", "Charlie"},
-	})
-  })
-
-  return router
+    return router
 }
