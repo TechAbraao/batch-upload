@@ -8,10 +8,35 @@ func SetupRouter() *gin.Engine {
     router := gin.Default()
 	api := router.Group("/api")
 
+	db, err := ConnectDatabase(LoadDatabaseConfig())
+	if err != nil {
+		panic("Failed to connect to database!")
+	}
+
 	{
 		api.GET("/ping", GetPing)
-		api.GET("/users", GetUsers)
-		api.POST("/users", PostUser)
+		
+		//
+		// Endpoint para buscar todos os usuários.
+		//
+		api.GET("/users", func(c *gin.Context) {
+			GetUsers(c, db)
+		})
+
+		//
+		// Endpoint para buscar um usuário pelo ID.
+		//
+		api.GET("/users/:id", func (c *gin.Context) {
+			GetUserById(c, db)
+		})
+
+		//
+		// Endpoint para criar um novo usuário.
+		//
+		api.POST("/users", func(c *gin.Context) {
+			PostUser(c, db)
+		})
+
 		api.DELETE("/users/:id", nil)
 		api.POST("/users/batch", PostUsersBatch)
 	}
