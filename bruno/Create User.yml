@@ -1,11 +1,18 @@
 info:
   name: Create User
   type: http
-  seq: 3
+  seq: 4
 
 http:
   method: POST
-  url: ""
+  url: http://localhost:8080/api/users
+  body:
+    type: json
+    data: |-
+      {
+        "name": "BruceWayne",
+        "email": "bruce.wayne@outlook.com"
+      }
   auth: inherit
 
 settings:

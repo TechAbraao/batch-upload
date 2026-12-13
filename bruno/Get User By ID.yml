@@ -8,7 +8,7 @@ http:
   url: http://localhost:8080/api/users/:id
   params:
     - name: id
-      value: d03c77f8-7d17-4d22-8b4f-1278b078cb2e
+      value: f2e69538-1cd4-4670-bcf6-c58511d7b96a
       type: path
   auth: inherit
 

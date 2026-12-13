@@ -1,0 +1,20 @@
+info:
+  name: Delete User By ID
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: http://localhost:8080/api/users/:id
+  params:
+    - name: id
+      value: d03c77f8-7d17-4d22-8b4f-1278b078cb2e
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

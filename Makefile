@@ -6,6 +6,11 @@
 .DEFAULT_GOAL := help
 .PHONY: help start-dev start-db stop-db remove-db reset-db logs-db psql
 
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
+
 COMPOSE_DIR  := composes
 COMPOSE_FILE := infra/$(COMPOSE_DIR)/docker-compose-dev.yml
 ENV_FILE     := ./.env
@@ -48,4 +53,4 @@ logs-db:
 	$(COMPOSE) logs -f
 
 psql:
-	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	$(COMPOSE) exec postgres psql -U "$(POSTGRES_USER)" -d "$(POSTGRES_DB)"

@@ -1,131 +1,90 @@
 # Batch Upload
 
-## Sobre o projeto
+Experimento para entender como o envio de dados em lote pode tornar a ingestão de registros mais eficiente e previsível.
 
-O **Batch Upload** é um experimento em Go para estudar o envio e o processamento de usuarios em lote. O projeto usa a API do Gin para disponibilizar endpoints HTTP simples que podem evoluir para cenarios de upload individual e batch.
+## Intenção
 
-O objetivo do experimento e comparar o envio de um usuario por requisicao com o envio de varios usuarios em uma unica requisicao, observando a forma de organizacao da API, o payload e o tratamento das respostas.
+A proposta é comparar duas formas de cadastrar usuários:
+
+- **Envio individual:** cada usuário é enviado em uma requisição separada.
+- **Envio em lote:** vários usuários são enviados juntos em uma única requisição.
+
+Essa comparação deve ajudar a observar o impacto de cada abordagem no número de requisições, no tempo de processamento e na experiência de quem consome a API. O projeto também serve para explorar decisões importantes desse tipo de operação: validação dos registros, tratamento de dados duplicados, consistência do processamento e clareza dos erros retornados.
+
+O foco não é apenas aceitar uma lista de objetos, mas investigar como processá-la de forma confiável à medida que o volume de dados cresce.
+
+## Escopo atual
+
+A API já oferece operações para consultar usuários, cadastrar um usuário e removê-lo. O endpoint de cadastro em lote está registrado, mas seu processamento ainda não foi implementado. Portanto, o formato abaixo representa o contrato desejado para a experimentação, não uma funcionalidade concluída.
 
 ## Tecnologias
 
 - Go
-- Gin
-- Bruno, para colecao e testes dos endpoints
+- Gin para a API HTTP
+- PostgreSQL para persistência
+- Bruno para exercitar as requisições
 
-## Executando o projeto
+## Como executar
 
-O servidor inicia na porta `8080`:
+É necessário ter Go e PostgreSQL disponíveis. Configure as variáveis de conexão em um arquivo `.env` com base no `.env.example` e execute:
 
 ```bash
 go run ./cmd
 ```
 
-A API ficara disponivel em `http://localhost:8080`.
+Por padrão, a API inicia na porta `8080`.
 
-## Endpoints
+## API
 
-| Metodo | Endpoint | Descricao |
-| --- | --- | --- |
-| `GET` | `/api/ping` | Verifica se a API esta respondendo. |
-| `GET` | `/api/users` | Retorna a lista de usuarios cadastrados no experimento. |
-| `POST` | `/api/users` | Envia e cadastra um usuario. |
-| `POST` | `/api/users/batch` | Envia e processa varios usuarios em uma unica requisicao. |
+| Método | Endpoint | Situação | Objetivo |
+| --- | --- | --- | --- |
+| `GET` | `/api/ping` | Disponível | Verificar se a API está respondendo. |
+| `GET` | `/api/users` | Disponível | Consultar os usuários cadastrados. |
+| `GET` | `/api/users/:id` | Disponível | Consultar um usuário pelo identificador. |
+| `POST` | `/api/users` | Disponível | Cadastrar um usuário individualmente. |
+| `DELETE` | `/api/users/:id` | Disponível | Remover um usuário pelo identificador. |
+| `POST` | `/api/users/batch` | Em desenvolvimento | Enviar vários usuários em uma requisição. |
 
-> Atualmente, a implementacao disponibiliza os endpoints `GET /api/ping` e `GET /api/users`. Os endpoints `POST` abaixo documentam o contrato planejado para o experimento de batch upload.
-
-### GET Ping
-
-```http
-GET /api/ping
-```
-
-Resposta:
-
-```json
-{
-  "message": "pong",
-  "data": null
-}
-```
-
-### GET Users
-
-```http
-GET /api/users
-```
-
-Resposta:
-
-```json
-{
-  "message": "Users retrieved successfully",
-  "data": [
-    "Alice",
-    "Bob",
-    "Charlie"
-  ]
-}
-```
-
-### POST User
+### Cadastro individual
 
 ```http
 POST /api/users
 Content-Type: application/json
 ```
 
-Body:
-
 ```json
 {
-  "name": "Diana"
+  "name": "Diana",
+  "email": "diana@example.com"
 }
 ```
 
-Resposta esperada:
+O nome deve ter pelo menos três caracteres e o e-mail deve ser válido. Nome e e-mail não podem estar duplicados.
 
-```json
-{
-  "message": "User created successfully",
-  "data": {
-    "name": "Diana"
-  }
-}
-```
-
-### POST Users Batch
+### Formato proposto para envio em lote
 
 ```http
 POST /api/users/batch
 Content-Type: application/json
 ```
 
-Body:
-
 ```json
 {
   "users": [
     {
-      "name": "Diana"
+      "name": "Diana",
+      "email": "diana@example.com"
     },
     {
-      "name": "Edward"
+      "name": "Edward",
+      "email": "edward@example.com"
     },
     {
-      "name": "Fiona"
+      "name": "Fiona",
+      "email": "fiona@example.com"
     }
   ]
 }
 ```
 
-Resposta esperada:
-
-```json
-{
-  "message": "Users uploaded successfully",
-  "data": {
-    "received": 3,
-    "processed": 3
-  }
-}
-```
+Ao implementar esse fluxo, será necessário definir e documentar como a API responde a listas com registros inválidos ou duplicados e se o processamento será integral ou poderá aceitar resultados parciais.

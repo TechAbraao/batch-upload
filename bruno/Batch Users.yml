@@ -1,11 +1,28 @@
 info:
   name: "Batch Users "
   type: http
-  seq: 4
+  seq: 3
 
 http:
   method: POST
-  url: ""
+  url: http://localhost:8080/api/users/batch
+  body:
+    type: json
+    data: |-
+      {
+        "users": [
+          { "name": "Capitã Aurora", "email": "capita.aurora@example.com" },
+          { "name": "Sentinela Solar", "email": "sentinela.solar@example.com" },
+          { "name": "Falcão de Aço", "email": "falcao.aco@example.com" },
+          { "name": "Doutora Tempestade", "email": "doutora.tempestade@example.com" },
+          { "name": "Guardião das Estrelas", "email": "guardiao.estrelas@example.com" },
+          { "name": "Sombra Veloz", "email": "sombra.veloz@example.com" },
+          { "name": "Cavaleira Prisma", "email": "cavaleira.prisma@example.com" },
+          { "name": "Mestre Trovão", "email": "mestre.trovao@example.com" },
+          { "name": "Pantera Lunar", "email": "pantera.lunar@example.com" },
+          { "name": "Arqueira Nebulosa", "email": "arqueira.nebulosa@example.com" }
+        ]
+      }
   auth: inherit
 
 settings:

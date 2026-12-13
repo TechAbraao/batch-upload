@@ -1,9 +1,10 @@
 package main
 
 import (
-	"github.com/joho/godotenv"
 	"fmt"
+
 	"github.com/TechAbraao/batch-upload/internal"
+	"github.com/joho/godotenv"
 )
 
 const PORT string = ":8080"
@@ -25,6 +26,12 @@ func main() {
 	if err != nil {
 		fmt.Println("Failed to connect to database:", err)
 		panic("Failed to connect to database!")
+	}
+
+	if db.Migrator().HasColumn(&internal.User{}, "password") {
+		if err := db.Migrator().DropColumn(&internal.User{}, "password"); err != nil {
+			panic(fmt.Errorf("failed to remove persisted user passwords: %w", err))
+		}
 	}
 
 	err = db.AutoMigrate(&internal.User{})

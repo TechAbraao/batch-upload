@@ -37,7 +37,14 @@ func SetupRouter() *gin.Engine {
 			PostUser(c, db)
 		})
 
-		api.DELETE("/users/:id", nil)
+		//
+		// Endpoint para deletar um usuário pelo ID.
+		//
+		api.DELETE("/users/:id", func(c *gin.Context) {
+			db = db.Debug()
+			DeleteUserById(c, db)
+		})
+
 		api.POST("/users/batch", PostUsersBatch)
 	}
 
