@@ -4,7 +4,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
-
+	"time"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -82,13 +82,69 @@ func PostUser(c *gin.Context, db *gorm.DB) {
 	ResponseSuccess(c, http.StatusCreated, "Usuário criado com sucesso", user)
 }
 
-func PostUsersBatch(c *gin.Context) {
+func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 	request := BatchUploadRequest{}
+
 	if err := c.ShouldBindJSON(&request); err != nil {
 		ResponseError(c, http.StatusBadRequest, "Payload da requisição inválido", ParseBindError(err))
 		return
 	}
-	ResponseBatchUpload(c, request.Users)
+
+	totalUsers := len(request.Users)
+	log.Println("Total de usuários no batch:", totalUsers)
+	
+	// Aqui vai estar os usuários criados com sucesso
+	var usersSucessfullyCreated []Users
+	// Aqui vai estar os usuários que falharam ao serem criados
+	var usersFailed []ResponseErrorsBatch
+
+	for index, user := range request.Users {
+		dbUser := Users{}
+
+		// Verifica se o nome já existe
+		userExists := db.First(&dbUser, "name = ?", user.Name)
+		if userExists.Error == nil {
+			log.Println("Usuário já existe:", user.Name)
+			usersFailed = append(usersFailed, ResponseErrorsBatch{
+				Index:  index,
+				Reason: "Usuário '" + user.Name + "' já existe",
+			})
+			continue
+		}
+
+		// Verifica se o e-mail já existe
+		emailExists := db.First(&dbUser, "email = ?", user.Email)
+		if emailExists.Error == nil {
+			log.Println("E-mail já cadastrado:", user.Email)
+			usersFailed = append(usersFailed, ResponseErrorsBatch{
+				Index:  index,
+				Reason: "E-mail '" + user.Email + "' já cadastrado",
+			})
+			continue
+		}
+
+		userToCreate := Users{
+			Id:    uuid.New().String(),
+			Name:  user.Name,
+			Email: user.Email,
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),	
+		}
+
+		if err := db.Create(&userToCreate).Error; err != nil {
+			usersFailed = append(usersFailed, ResponseErrorsBatch{
+				Index:  index,
+				Reason: "Erro ao criar usuário",
+			})
+			continue
+		}
+
+		usersSucessfullyCreated = append(usersSucessfullyCreated, userToCreate)
+	}
+
+
+
+	ResponseBatchUpload(c, totalUsers, len(usersSucessfullyCreated), len(usersFailed), usersFailed)
 }
 
 func DeleteUserById(c *gin.Context, db *gorm.DB) {

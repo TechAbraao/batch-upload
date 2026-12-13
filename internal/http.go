@@ -45,7 +45,9 @@ func SetupRouter() *gin.Engine {
 			DeleteUserById(c, db)
 		})
 
-		api.POST("/users/batch", PostUsersBatch)
+		api.POST("/users/batch", func(c *gin.Context) {
+			PostUsersBatch(c, db)
+		})
 	}
 
     return router

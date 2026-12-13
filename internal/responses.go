@@ -23,13 +23,20 @@ func ResponseError(c *gin.Context, statusCode int, message string, data any) {
   })
 }
 
-func ResponseBatchUpload(c *gin.Context, batchUsers any) {
+func ResponseBatchUpload(
+  c *gin.Context, total int, sucess int, failed int, errors []ResponseErrorsBatch,
+
+  ) {
   c.JSON(200, gin.H{
     "batch_id": "",
-    "total": 0,
-    "success": 0,
-    "users": batchUsers,
-    "failed": 0,
-    "errors": []ResponseErrorsBatch{},
+    "total": total,
+    "success": sucess,
+    "failed": failed,
+    "errors": errors,
   })
+}
+
+type ResponseErrorsBatch struct {
+	Index int    `json:"index"`
+	Reason string `json:"reason"`
 }

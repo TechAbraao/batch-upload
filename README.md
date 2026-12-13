@@ -15,7 +15,7 @@ O foco não é apenas aceitar uma lista de objetos, mas investigar como process�
 
 ## Escopo atual
 
-A API já oferece operações para consultar usuários, cadastrar um usuário e removê-lo. O endpoint de cadastro em lote está registrado, mas seu processamento ainda não foi implementado. Portanto, o formato abaixo representa o contrato desejado para a experimentação, não uma funcionalidade concluída.
+A API oferece operações para consultar usuários, cadastrar um usuário individualmente, removê-lo e processar cadastros em lote. O envio em lote aceita entre 1 e 100 usuários por requisição e permite processamento parcial: registros válidos são criados mesmo quando outros registros falham.
 
 ## Tecnologias
 
@@ -29,10 +29,13 @@ A API já oferece operações para consultar usuários, cadastrar um usuário e 
 É necessário ter Go e PostgreSQL disponíveis. Configure as variáveis de conexão em um arquivo `.env` com base no `.env.example` e execute:
 
 ```bash
-go run ./cmd
+make start-db
+make start-dev
 ```
 
 Por padrão, a API inicia na porta `8080`.
+
+`make start-db` inicia o PostgreSQL em um container Docker. `make stop-db` para o banco mantendo os dados, enquanto `make reset-db` recria o banco do zero.
 
 ## API
 
@@ -43,7 +46,7 @@ Por padrão, a API inicia na porta `8080`.
 | `GET` | `/api/users/:id` | Disponível | Consultar um usuário pelo identificador. |
 | `POST` | `/api/users` | Disponível | Cadastrar um usuário individualmente. |
 | `DELETE` | `/api/users/:id` | Disponível | Remover um usuário pelo identificador. |
-| `POST` | `/api/users/batch` | Em desenvolvimento | Enviar vários usuários em uma requisição. |
+| `POST` | `/api/users/batch` | Disponível | Cadastrar vários usuários em uma requisição. |
 
 ### Cadastro individual
 
@@ -61,7 +64,7 @@ Content-Type: application/json
 
 O nome deve ter pelo menos três caracteres e o e-mail deve ser válido. Nome e e-mail não podem estar duplicados.
 
-### Formato proposto para envio em lote
+### Cadastro em lote
 
 ```http
 POST /api/users/batch
@@ -87,4 +90,23 @@ Content-Type: application/json
 }
 ```
 
-Ao implementar esse fluxo, será necessário definir e documentar como a API responde a listas com registros inválidos ou duplicados e se o processamento será integral ou poderá aceitar resultados parciais.
+O lote deve conter de 1 a 100 usuários. Cada item deve informar `name` e um `email` válido. O processamento é parcial: usuários novos são inseridos no banco e falhas por nome duplicado, e-mail duplicado ou erro de criação são informadas na resposta.
+
+Exemplo de resposta:
+
+```json
+{
+  "batch_id": "",
+  "total": 3,
+  "success": 2,
+  "failed": 1,
+  "errors": [
+    {
+      "index": 2,
+      "reason": "E-mail 'diana@example.com' já cadastrado"
+    }
+  ]
+}
+```
+
+O campo `index` corresponde à posição do usuário dentro do array `users`, iniciando em `0`. Atualmente a resposta usa status HTTP `200` mesmo quando parte dos registros falha.
