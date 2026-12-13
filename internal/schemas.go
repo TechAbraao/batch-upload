@@ -1,7 +1,7 @@
 package internal
 
 type Users struct {
-	  UUID string `json:"uuid"`
+	  Id string `json:"id"`
 	  Name string `json:"name"`
 	  Password string `json:"password"`
 }

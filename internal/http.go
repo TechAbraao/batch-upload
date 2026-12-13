@@ -11,9 +11,9 @@ func SetupRouter() *gin.Engine {
 	{
 		api.GET("/ping", GetPing)
 		api.GET("/users", GetUsers)
-		api.POST("/users", PostUsers)
+		api.POST("/users", PostUser)
 		api.DELETE("/users/:id", nil)
-		api.POST("/users/batch", nil)
+		api.POST("/users/batch", PostUsersBatch)
 	}
 
     return router
