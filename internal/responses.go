@@ -24,15 +24,15 @@ func ResponseError(c *gin.Context, statusCode int, message string, data any) {
 }
 
 func ResponseBatchUpload(
-  c *gin.Context, total int, sucess int, failed int, errors []ResponseErrorsBatch,
-
+    c *gin.Context, batchId any, total int, sucess int, failed int, errors []ResponseErrorsBatch, created any,
   ) {
   c.JSON(200, gin.H{
-    "batch_id": "",
+    "batch_id": batchId,
     "total": total,
     "success": sucess,
     "failed": failed,
     "errors": errors,
+    "created": created,
   })
 }
 

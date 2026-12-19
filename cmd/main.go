@@ -34,8 +34,13 @@ func main() {
 		}
 	}
 
-	err = db.AutoMigrate(&internal.User{})
-	if err != nil {
+	errUser := db.AutoMigrate(&internal.User{})
+	if errUser != nil {
+		panic("Failed to migrate database!")
+	}
+
+	errBatchHistory := db.AutoMigrate(&internal.BatchHistory{})
+	if errBatchHistory != nil {
 		panic("Failed to migrate database!")
 	}
 

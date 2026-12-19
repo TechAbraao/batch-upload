@@ -101,6 +101,8 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 	for index, user := range request.Users {
 		dbUser := Users{}
 
+
+		// Essas duas verificação podiam ser uma única, correto?!!
 		// Verifica se o nome já existe
 		userExists := db.First(&dbUser, "name = ?", user.Name)
 		if userExists.Error == nil {
@@ -122,6 +124,7 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 			})
 			continue
 		}
+		// Até aqui olha!!!
 
 		userToCreate := Users{
 			Id:    uuid.New().String(),
@@ -142,9 +145,23 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		usersSucessfullyCreated = append(usersSucessfullyCreated, userToCreate)
 	}
 
+	// Salvar o histórico do upload
+	batchHistoryUUID := uuid.New().String()
+	batchHistoryCreate := BatchHistory{
+		Id: batchHistoryUUID,
+		Total: totalUsers,
+		Success: len(usersSucessfullyCreated),
+		Failed: len(usersFailed),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
 
+	if err := db.Create(&batchHistoryCreate).Error; err != nil {
+		ResponseError(c, 500, "Erro ao salvar histórico", err)
+		return 
+	}
 
-	ResponseBatchUpload(c, totalUsers, len(usersSucessfullyCreated), len(usersFailed), usersFailed)
+	ResponseBatchUpload(c, batchHistoryUUID, totalUsers, len(usersSucessfullyCreated), len(usersFailed), usersFailed, usersSucessfullyCreated)
 }
 
 func DeleteUserById(c *gin.Context, db *gorm.DB) {
@@ -171,4 +188,15 @@ func DeleteUserById(c *gin.Context, db *gorm.DB) {
 
 func GetPing(c *gin.Context) {
 	ResponseSuccess(c, http.StatusOK, "pong", nil)
+}
+
+func GetAllBatchUpload(c *gin.Context, db *gorm.DB) {
+	batchHistoryFromDB := []BatchHistory{}
+	result := db.Find(&batchHistoryFromDB)
+
+	if result.Error != nil {
+		ResponseError(c, http.StatusInternalServerError, "Erro ao recuperar histórico de batch do banco de dados", result.Error)
+		return
+	}
+	ResponseSuccess(c, http.StatusOK, "Histórico de uploads recuperados com sucesso", batchHistoryFromDB)
 }

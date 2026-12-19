@@ -1,8 +1,8 @@
 package internal
 
 import (
-	"time"
 	"gorm.io/gorm"
+	"time"
 )
 
 type User struct {
@@ -15,8 +15,10 @@ type User struct {
 }
 
 type BatchHistory struct {
-	Id        string         `gorm:"type:uuid;primaryKey" json:"id"`
-	// Infos	 string         `gorm:"type:text" json:"infos"`
+	Id        string `gorm:"type:uuid;primaryKey" json:"id"`
+	Total     int    `gorm:"not null" json:"total"`
+	Success   int    `gorm:"not null" json:"success"`
+	Failed    int    `gorm:"not null" json:"failed"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
