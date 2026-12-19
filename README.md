@@ -219,4 +219,4 @@ GET /api/users/batch
 
 Retorna os registros de histórico com ID do lote, total processado, quantidade de sucessos e falhas, além de datas de criação e atualização. O histórico atual **não** armazena os detalhes de cada item, os motivos de falha nem a lista de usuários criados; esses dados aparecem apenas na resposta do cadastro em lote.
 
-No JSON do histórico, o campo de sucesso está atualmente serializado como `sucess` (grafia existente na implementação). A consulta retorna todos os registros, sem paginação.
+No JSON do histórico, o campo de sucesso é serializado como `success`. A consulta retorna todos os registros, sem paginação.
