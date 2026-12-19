@@ -9,46 +9,129 @@ A proposta é comparar duas formas de cadastrar usuários:
 - **Envio individual:** cada usuário é enviado em uma requisição separada.
 - **Envio em lote:** vários usuários são enviados juntos em uma única requisição.
 
-Essa comparação deve ajudar a observar o impacto de cada abordagem no número de requisições, no tempo de processamento e na experiência de quem consome a API. O projeto também serve para explorar decisões importantes desse tipo de operação: validação dos registros, tratamento de dados duplicados, consistência do processamento e clareza dos erros retornados.
+O projeto explora validação dos registros, tratamento de dados duplicados, processamento parcial, persistência de histórico e clareza das respostas da API.
 
-O foco não é apenas aceitar uma lista de objetos, mas investigar como processá-la de forma confiável à medida que o volume de dados cresce.
+## Funcionalidades
 
-## Escopo atual
-
-A API oferece operações para consultar usuários, cadastrar um usuário individualmente, removê-lo e processar cadastros em lote. O envio em lote aceita entre 1 e 100 usuários por requisição e permite processamento parcial: registros válidos são criados mesmo quando outros registros falham.
+- Consulta de disponibilidade da API.
+- Listagem e consulta de usuários por ID.
+- Cadastro individual com validação e verificação de duplicidade.
+- Exclusão de usuários por ID.
+- Cadastro de 1 a 100 usuários por lote, com processamento parcial.
+- Registro e consulta do histórico resumido dos uploads em lote.
+- Migração automática das tabelas de usuários e histórico ao iniciar a aplicação.
 
 ## Tecnologias
 
 - Go
 - Gin para a API HTTP
+- GORM para acesso ao banco de dados
 - PostgreSQL para persistência
 - Bruno para exercitar as requisições
+- Docker Compose para executar o PostgreSQL localmente
+
+## Estrutura do projeto
+
+```text
+batch-upload/
+├── bruno/                  # Requisições de exemplo para testar a API
+├── .vscode/                # Configuração reservada para o VS Code
+├── cmd/
+│   └── main.go             # Inicialização, conexão e migrações do banco
+├── docs/
+│   └── collections/        # Exemplos de payloads
+├── infra/
+│   └── composes/
+│       └── docker-compose-dev.yml
+├── internal/
+│   ├── database.go         # Conexão com PostgreSQL
+│   ├── http.go             # Configuração das rotas
+│   ├── methods.go          # Handlers e operações da API
+│   ├── models.go           # Modelos persistidos pelo GORM
+│   ├── requests.go         # Estruturas e regras de validação de entrada
+│   ├── responses.go        # Formatos de resposta
+│   ├── schemas.go          # Estruturas auxiliares
+│   ├── settings.go         # Configuração por variáveis de ambiente
+│   ├── status.go           # Constantes de status de lote
+│   ├── utils.go            # Utilitários de validação
+│   └── validators.go       # Arquivo reservado para validadores
+├── .env.example            # Exemplo de configuração local
+├── LICENSE
+├── Makefile                # Comandos de desenvolvimento e banco
+├── go.mod
+├── go.sum
+└── README.md
+```
 
 ## Como executar
 
-É necessário ter Go e PostgreSQL disponíveis. Configure as variáveis de conexão em um arquivo `.env` com base no `.env.example` e execute:
+É necessário ter Go, Docker e Docker Compose disponíveis. Crie um arquivo `.env` com base no `.env.example` e configure a conexão com PostgreSQL:
+
+```env
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=batch_upload_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+```
+
+Inicie o banco e a API:
 
 ```bash
 make start-db
 make start-dev
 ```
 
-Por padrão, a API inicia na porta `8080`.
+A API inicia na porta `8080`. Na inicialização, o programa conecta ao banco e executa as migrações de usuários e histórico.
 
-`make start-db` inicia o PostgreSQL em um container Docker. `make stop-db` para o banco mantendo os dados, enquanto `make reset-db` recria o banco do zero.
+Comandos adicionais:
+
+| Comando | Descrição |
+| --- | --- |
+| `make stop-db` | Para o banco, mantendo os dados. |
+| `make remove-db` | Remove o container e os volumes do banco. |
+| `make reset-db` | Remove os dados e inicia um banco limpo. |
+| `make logs-db` | Exibe os logs do banco. |
+| `make psql` | Abre o `psql` no container do PostgreSQL. |
 
 ## API
 
-| Método | Endpoint | Situação | Objetivo |
-| --- | --- | --- | --- |
-| `GET` | `/api/ping` | Disponível | Verificar se a API está respondendo. |
-| `GET` | `/api/users` | Disponível | Consultar os usuários cadastrados. |
-| `GET` | `/api/users/:id` | Disponível | Consultar um usuário pelo identificador. |
-| `POST` | `/api/users` | Disponível | Cadastrar um usuário individualmente. |
-| `DELETE` | `/api/users/:id` | Disponível | Remover um usuário pelo identificador. |
-| `POST` | `/api/users/batch` | Disponível | Cadastrar vários usuários em uma requisição. |
+Todas as rotas são prefixadas por `/api`.
 
-### Cadastro individual
+| Método | Endpoint | Funcionalidade |
+| --- | --- | --- |
+| `GET` | `/api/ping` | Verifica se a API está respondendo. |
+| `GET` | `/api/users` | Lista os usuários cadastrados. |
+| `GET` | `/api/users/:id` | Consulta um usuário pelo ID. |
+| `POST` | `/api/users` | Cadastra um usuário. |
+| `DELETE` | `/api/users/:id` | Exclui fisicamente um usuário pelo ID. |
+| `POST` | `/api/users/batch` | Processa um lote de usuários e registra seu histórico. |
+| `GET` | `/api/users/batch` | Lista o histórico resumido dos lotes. |
+
+### Formato geral de respostas
+
+As consultas que usam a resposta padrão retornam `message` e `data`. Essa resposta também inclui atualmente um objeto `pagination` com `total`, `page` e `limit` definidos como `0`; esses valores ainda não representam paginação real.
+
+Erros de validação de payload retornam HTTP `400`. A resposta de erro contém `message` e `error`.
+
+### Consultar disponibilidade
+
+```http
+GET /api/ping
+```
+
+Retorna HTTP `200` com a mensagem `pong`.
+
+### Consultar usuários
+
+```http
+GET /api/users
+GET /api/users/:id
+```
+
+A listagem retorna os usuários cadastrados. A consulta individual recebe o ID no caminho; quando não encontra o usuário, retorna HTTP `404`.
+
+### Cadastrar usuário individualmente
 
 ```http
 POST /api/users
@@ -62,9 +145,17 @@ Content-Type: application/json
 }
 ```
 
-O nome deve ter pelo menos três caracteres e o e-mail deve ser válido. Nome e e-mail não podem estar duplicados.
+Os campos `name` e `email` são obrigatórios, e o e-mail deve ter formato válido. O nome deve ter pelo menos três caracteres e não pode estar vazio. Nome e e-mail já cadastrados são rejeitados com HTTP `409`; o cadastro bem-sucedido retorna HTTP `201`.
 
-### Cadastro em lote
+### Excluir usuário
+
+```http
+DELETE /api/users/:id
+```
+
+Remove fisicamente o usuário identificado pelo ID. Retorna HTTP `404` se nenhum registro for removido.
+
+### Cadastrar usuários em lote
 
 ```http
 POST /api/users/batch
@@ -90,23 +181,42 @@ Content-Type: application/json
 }
 ```
 
-O lote deve conter de 1 a 100 usuários. Cada item deve informar `name` e um `email` válido. O processamento é parcial: usuários novos são inseridos no banco e falhas por nome duplicado, e-mail duplicado ou erro de criação são informadas na resposta.
+O array `users` é obrigatório e deve conter de 1 a 100 itens. Cada item exige `name` e um `email` válido. O processamento é parcial: um nome ou e-mail duplicado, ou uma falha ao criar um registro, não impede o processamento dos outros itens. Para esse endpoint, não há a validação de tamanho mínimo do nome usada no cadastro individual.
 
 Exemplo de resposta:
 
 ```json
 {
-  "batch_id": "",
+  "batch_id": "c0a80123-4567-489a-bcde-123456789abc",
   "total": 3,
   "success": 2,
   "failed": 1,
   "errors": [
     {
       "index": 2,
-      "reason": "E-mail 'diana@example.com' já cadastrado"
+      "reason": "E-mail 'fiona@example.com' já cadastrado"
+    }
+  ],
+  "created": [
+    {
+      "id": "c0a80123-4567-489a-bcde-123456789abd",
+      "name": "Diana",
+      "email": "diana@example.com",
+      "created_at": "2026-12-19T11:00:00Z",
+      "updated_at": "2026-12-19T11:00:00Z"
     }
   ]
 }
 ```
 
-O campo `index` corresponde à posição do usuário dentro do array `users`, iniciando em `0`. Atualmente a resposta usa status HTTP `200` mesmo quando parte dos registros falha.
+`index` indica a posição do item em `users`, começando em `0`. O endpoint retorna HTTP `200`, inclusive quando há falhas parciais. O histórico é gravado depois do processamento; se a gravação falhar, a API retorna HTTP `500`.
+
+### Consultar histórico de uploads
+
+```http
+GET /api/users/batch
+```
+
+Retorna os registros de histórico com ID do lote, total processado, quantidade de sucessos e falhas, além de datas de criação e atualização. O histórico atual **não** armazena os detalhes de cada item, os motivos de falha nem a lista de usuários criados; esses dados aparecem apenas na resposta do cadastro em lote.
+
+No JSON do histórico, o campo de sucesso está atualmente serializado como `sucess` (grafia existente na implementação). A consulta retorna todos os registros, sem paginação.
