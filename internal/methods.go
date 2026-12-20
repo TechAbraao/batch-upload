@@ -202,3 +202,7 @@ func GetAllBatchUpload(c *gin.Context, db *gorm.DB) {
 	}
 	ResponseSuccess(c, http.StatusOK, "Histórico de uploads recuperados com sucesso", batchHistoryFromDB)
 }
+
+func GetUploadBatchById(c *gin.Context, db *gorm.DB) {
+	
+}

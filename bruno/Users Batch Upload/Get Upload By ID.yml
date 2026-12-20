@@ -1,14 +1,14 @@
 info:
-  name: Delete User By ID
+  name: Get Upload By ID
   type: http
-  seq: 6
+  seq: 1
 
 http:
-  method: DELETE
-  url: http://localhost:8080/api/users/:id
+  method: GET
+  url: http://localhost:8080/api/users/batch/:id
   params:
     - name: id
-      value: d03c77f8-7d17-4d22-8b4f-1278b078cb2e
+      value: ""
       type: path
   auth: inherit
 
