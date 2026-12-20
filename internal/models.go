@@ -15,10 +15,11 @@ type User struct {
 }
 
 type BatchHistory struct {
-	Id        string `gorm:"type:uuid;primaryKey" json:"id"`
-	Total     int    `gorm:"not null" json:"total"`
-	Success   int    `gorm:"not null" json:"success"`
-	Failed    int    `gorm:"not null" json:"failed"`
+	Id        string         `gorm:"type:uuid;primaryKey" json:"id"`
+	Total     int            `gorm:"not null" json:"total"`
+	Success   int            `gorm:"not null" json:"success"`
+	Failed    int            `gorm:"not null" json:"failed"`
+	UploadBy  string         `gorm:"not null" json:"upload_by"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`

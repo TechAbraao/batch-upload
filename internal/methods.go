@@ -147,6 +147,7 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 
 	// Salvar o histórico do upload
 	batchHistoryUUID := uuid.New().String()
+	var defaultUserUploadBy string = "system"
 	batchHistoryCreate := BatchHistory{
 		Id: batchHistoryUUID,
 		Total: totalUsers,
@@ -154,6 +155,7 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		Failed: len(usersFailed),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
+		UploadBy: defaultUserUploadBy,
 	}
 
 	if err := db.Create(&batchHistoryCreate).Error; err != nil {
