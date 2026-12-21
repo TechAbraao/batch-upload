@@ -145,6 +145,15 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		usersSucessfullyCreated = append(usersSucessfullyCreated, userToCreate)
 	}
 
+	// Dinâmica dos Status do UPLOAD
+	statusUpload := BatchStatusCompleted
+	switch {
+	case len(usersSucessfullyCreated) == 0:
+		statusUpload = BatchStatusFailed
+	case len(usersFailed) > 0:
+		statusUpload = BatchStatusPartiallyCompleted
+	}
+
 	// Salvar o histórico do upload
 	batchHistoryUUID := uuid.New().String()
 	var defaultUserUploadBy string = "system"
@@ -153,6 +162,7 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		Total: totalUsers,
 		Success: len(usersSucessfullyCreated),
 		Failed: len(usersFailed),
+		Status: statusUpload,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		UploadBy: defaultUserUploadBy,
@@ -163,7 +173,17 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		return 
 	}
 
-	ResponseBatchUpload(c, batchHistoryUUID, totalUsers, len(usersSucessfullyCreated), len(usersFailed), usersFailed, usersSucessfullyCreated)
+
+	ResponseBatchUpload(
+		c,
+		batchHistoryUUID,
+		totalUsers,
+		len(usersSucessfullyCreated),
+		len(usersFailed),
+		usersFailed,
+		statusUpload,
+		usersSucessfullyCreated,
+	)
 }
 
 func DeleteUserById(c *gin.Context, db *gorm.DB) {
@@ -204,5 +224,16 @@ func GetAllBatchUpload(c *gin.Context, db *gorm.DB) {
 }
 
 func GetUploadBatchById(c *gin.Context, db *gorm.DB) {
-	
+	uploadBatchId := c.Param("id")
+	log.Printf("Buscando upload com ID %v\n", uploadBatchId)
+
+	uploadFromDB := BatchHistory{}
+	result := db.First(&uploadFromDB, "id = ?", uploadBatchId)
+	if result.Error != nil {
+		log.Printf("Erro ao buscar upload: %v\n", result.Error)
+		ResponseError(c, http.StatusNotFound, "Upload não encontrado", result.Error)
+		return
+	}
+	log.Printf("Upload encontrado: %v\n", uploadFromDB)
+	ResponseSuccess(c, http.StatusOK, "Upload recuperado com sucesso", uploadFromDB)
 }

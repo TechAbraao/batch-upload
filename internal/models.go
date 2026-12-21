@@ -20,6 +20,7 @@ type BatchHistory struct {
 	Success   int            `gorm:"not null" json:"success"`
 	Failed    int            `gorm:"not null" json:"failed"`
 	UploadBy  string         `gorm:"not null" json:"upload_by"`
+	Status    string         `gorm:"not null" json:"status"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
