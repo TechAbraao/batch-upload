@@ -173,7 +173,6 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		return 
 	}
 
-
 	ResponseBatchUpload(
 		c,
 		batchHistoryUUID,

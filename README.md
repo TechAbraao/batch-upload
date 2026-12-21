@@ -18,7 +18,7 @@ O projeto explora validação dos registros, tratamento de dados duplicados, pro
 - Cadastro individual com validação e verificação de duplicidade.
 - Exclusão de usuários por ID.
 - Cadastro de 1 a 100 usuários por lote, com processamento parcial.
-- Registro e consulta do histórico resumido dos uploads em lote.
+- Registro do status e consulta do histórico resumido dos uploads em lote.
 - Migração automática das tabelas de usuários e histórico ao iniciar a aplicação.
 
 ## Tecnologias
@@ -35,6 +35,8 @@ O projeto explora validação dos registros, tratamento de dados duplicados, pro
 ```text
 batch-upload/
 ├── bruno/                  # Requisições de exemplo para testar a API
+├── .circleci/
+│   └── config.yml          # Pipeline de testes e build no CircleCI
 ├── .vscode/                # Configuração reservada para o VS Code
 ├── cmd/
 │   └── main.go             # Inicialização, conexão e migrações do banco
@@ -63,6 +65,10 @@ batch-upload/
 └── README.md
 ```
 
+## Integração contínua
+
+O pipeline do CircleCI está definido em `.circleci/config.yml`. Após conectar o repositório ao CircleCI, o workflow executa `go test ./...` e `go build ./...` usando Go 1.27.4. As dependências e o cache de build do Go são armazenados entre execuções para acelerar o pipeline.
+
 ## Como executar
 
 É necessário ter Go, Docker e Docker Compose disponíveis. Crie um arquivo `.env` com base no `.env.example` e configure a conexão com PostgreSQL:
@@ -75,24 +81,20 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-Inicie o banco e a API:
-
-```bash
-make start-db
-make start-dev
-```
-
-A API inicia na porta `8080`. Na inicialização, o programa conecta ao banco e executa as migrações de usuários e histórico.
-
-Comandos adicionais:
+Os comandos disponíveis no `Makefile` são:
 
 | Comando | Descrição |
 | --- | --- |
-| `make stop-db` | Para o banco, mantendo os dados. |
-| `make remove-db` | Remove o container e os volumes do banco. |
-| `make reset-db` | Remove os dados e inicia um banco limpo. |
-| `make logs-db` | Exibe os logs do banco. |
-| `make psql` | Abre o `psql` no container do PostgreSQL. |
+| `make` ou `make help` | Mostra os comandos disponíveis. |
+| `make start-db` | Inicia o PostgreSQL em segundo plano com Docker Compose. |
+| `make start-dev` | Inicia a API na porta `8080`; o banco deve estar em execução. |
+| `make stop-db` | Para o banco, preservando os dados. |
+| `make remove-db` | Remove o container e os volumes do banco; **apaga os dados**. |
+| `make reset-db` | Remove os dados existentes e inicia um banco limpo. |
+| `make logs-db` | Exibe os logs do banco e continua acompanhando a saída. |
+| `make psql` | Abre o `psql` no container do PostgreSQL em execução. |
+
+Os comandos do Docker Compose usam o arquivo `.env` para configurar o banco. Execute `make start-db` antes de `make start-dev`. Na inicialização, a aplicação conecta ao banco e executa as migrações de usuários e histórico.
 
 ## API
 
@@ -107,6 +109,7 @@ Todas as rotas são prefixadas por `/api`.
 | `DELETE` | `/api/users/:id` | Exclui fisicamente um usuário pelo ID. |
 | `POST` | `/api/users/batch` | Processa um lote de usuários e registra seu histórico. |
 | `GET` | `/api/users/batch` | Lista o histórico resumido dos lotes. |
+| `GET` | `/api/users/batch/:id` | Consulta o histórico de um lote pelo ID. |
 
 ### Formato geral de respostas
 
@@ -183,6 +186,14 @@ Content-Type: application/json
 
 O array `users` é obrigatório e deve conter de 1 a 100 itens. Cada item exige `name` e um `email` válido. O processamento é parcial: um nome ou e-mail duplicado, ou uma falha ao criar um registro, não impede o processamento dos outros itens. Para esse endpoint, não há a validação de tamanho mínimo do nome usada no cadastro individual.
 
+O campo `status` informa o resultado final do processamento:
+
+| Status | Significado |
+| --- | --- |
+| `completed` | Todos os usuários do lote foram criados. |
+| `partially_completed` | Pelo menos um usuário foi criado e pelo menos um falhou. |
+| `failed` | Nenhum usuário do lote foi criado. |
+
 Exemplo de resposta:
 
 ```json
@@ -191,6 +202,7 @@ Exemplo de resposta:
   "total": 3,
   "success": 2,
   "failed": 1,
+  "status": "partially_completed",
   "errors": [
     {
       "index": 2,
@@ -215,8 +227,9 @@ Exemplo de resposta:
 
 ```http
 GET /api/users/batch
+GET /api/users/batch/:id
 ```
 
-Retorna os registros de histórico com ID do lote, total processado, quantidade de sucessos e falhas, além de datas de criação e atualização. O histórico atual **não** armazena os detalhes de cada item, os motivos de falha nem a lista de usuários criados; esses dados aparecem apenas na resposta do cadastro em lote.
+Sem ID, retorna os registros de histórico; com ID, consulta um lote específico e retorna HTTP `404` se ele não for encontrado. Cada registro inclui o ID do lote, o total processado, as quantidades de sucessos e falhas, o status final e as datas de criação e atualização. O histórico atual **não** armazena os detalhes de cada item, os motivos de falha nem a lista de usuários criados; esses dados aparecem apenas na resposta do cadastro em lote.
 
 No JSON do histórico, o campo de sucesso é serializado como `success`. A consulta retorna todos os registros, sem paginação.
