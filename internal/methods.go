@@ -189,6 +189,10 @@ func DeleteUserById(c *gin.Context, db *gorm.DB) {
 	userId := c.Param("id")
 	log.Println("Deletando usuário com ID:", userId)
 
+	if ParseUUID(c, userId) != true {
+		return
+	}
+
 	// db.Unscoped().Delete(&User{}, "id = ?", userId) -> Faz a deleção física do registro, removendo-o permanentemente do banco de dados.
 	userDeleted := db.Unscoped().Delete(&User{}, "id = ?", userId)
 	log.Println("Resultado da deleção:", userDeleted)
@@ -224,6 +228,11 @@ func GetAllBatchUpload(c *gin.Context, db *gorm.DB) {
 
 func GetUploadBatchById(c *gin.Context, db *gorm.DB) {
 	uploadBatchId := c.Param("id")
+
+	if ParseUUID(c, uploadBatchId) != true {
+		return
+	}
+
 	log.Printf("Buscando upload com ID %v\n", uploadBatchId)
 
 	uploadFromDB := BatchHistory{}
