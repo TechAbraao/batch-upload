@@ -52,6 +52,11 @@ func SetupRouter() *gin.Engine {
 		api.GET("/users/batch", func(c *gin.Context) {
 			GetAllBatchUpload(c, db)
 		})
+
+		api.GET("/users/batch/:id", func(c *gin.Context) {
+			db = db.Debug()
+			GetUploadBatchById(c, db)
+		})
 	}
 
     return router

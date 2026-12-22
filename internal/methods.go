@@ -145,15 +145,27 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		usersSucessfullyCreated = append(usersSucessfullyCreated, userToCreate)
 	}
 
+	// Dinâmica dos Status do UPLOAD
+	statusUpload := BatchStatusCompleted
+	switch {
+	case len(usersSucessfullyCreated) == 0:
+		statusUpload = BatchStatusFailed
+	case len(usersFailed) > 0:
+		statusUpload = BatchStatusPartiallyCompleted
+	}
+
 	// Salvar o histórico do upload
 	batchHistoryUUID := uuid.New().String()
+	var defaultUserUploadBy string = "system"
 	batchHistoryCreate := BatchHistory{
 		Id: batchHistoryUUID,
 		Total: totalUsers,
 		Success: len(usersSucessfullyCreated),
 		Failed: len(usersFailed),
+		Status: statusUpload,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
+		UploadBy: defaultUserUploadBy,
 	}
 
 	if err := db.Create(&batchHistoryCreate).Error; err != nil {
@@ -161,12 +173,25 @@ func PostUsersBatch(c *gin.Context, db *gorm.DB) {
 		return 
 	}
 
-	ResponseBatchUpload(c, batchHistoryUUID, totalUsers, len(usersSucessfullyCreated), len(usersFailed), usersFailed, usersSucessfullyCreated)
+	ResponseBatchUpload(
+		c,
+		batchHistoryUUID,
+		totalUsers,
+		len(usersSucessfullyCreated),
+		len(usersFailed),
+		usersFailed,
+		statusUpload,
+		usersSucessfullyCreated,
+	)
 }
 
 func DeleteUserById(c *gin.Context, db *gorm.DB) {
 	userId := c.Param("id")
 	log.Println("Deletando usuário com ID:", userId)
+
+	if ParseUUID(c, userId) != true {
+		return
+	}
 
 	// db.Unscoped().Delete(&User{}, "id = ?", userId) -> Faz a deleção física do registro, removendo-o permanentemente do banco de dados.
 	userDeleted := db.Unscoped().Delete(&User{}, "id = ?", userId)
@@ -199,4 +224,24 @@ func GetAllBatchUpload(c *gin.Context, db *gorm.DB) {
 		return
 	}
 	ResponseSuccess(c, http.StatusOK, "Histórico de uploads recuperados com sucesso", batchHistoryFromDB)
+}
+
+func GetUploadBatchById(c *gin.Context, db *gorm.DB) {
+	uploadBatchId := c.Param("id")
+
+	if ParseUUID(c, uploadBatchId) != true {
+		return
+	}
+
+	log.Printf("Buscando upload com ID %v\n", uploadBatchId)
+
+	uploadFromDB := BatchHistory{}
+	result := db.First(&uploadFromDB, "id = ?", uploadBatchId)
+	if result.Error != nil {
+		log.Printf("Erro ao buscar upload: %v\n", result.Error)
+		ResponseError(c, http.StatusNotFound, "Upload não encontrado", result.Error)
+		return
+	}
+	log.Printf("Upload encontrado: %v\n", uploadFromDB)
+	ResponseSuccess(c, http.StatusOK, "Upload recuperado com sucesso", uploadFromDB)
 }
