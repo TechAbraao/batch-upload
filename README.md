@@ -45,6 +45,7 @@ batch-upload/
 ├── infra/
 │   └── composes/
 │       └── docker-compose-dev.yml
+├── tests/                  # Testes de validação
 ├── internal/
 │   ├── database.go         # Conexão com PostgreSQL
 │   ├── http.go             # Configuração das rotas
@@ -86,6 +87,7 @@ Os comandos disponíveis no `Makefile` são:
 | Comando | Descrição |
 | --- | --- |
 | `make` ou `make help` | Mostra os comandos disponíveis. |
+| `make test` | Executa todos os testes Go (`go test ./...`). |
 | `make start-db` | Inicia o PostgreSQL em segundo plano com Docker Compose. |
 | `make start-dev` | Inicia a API na porta `8080`; o banco deve estar em execução. |
 | `make stop-db` | Para o banco, preservando os dados. |

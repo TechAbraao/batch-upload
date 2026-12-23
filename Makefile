@@ -4,7 +4,7 @@
 # ============================
 
 .DEFAULT_GOAL := help
-.PHONY: help start-dev start-db stop-db remove-db reset-db logs-db psql
+.PHONY: help test start-dev start-db stop-db remove-db reset-db logs-db psql
 
 ifneq (,$(wildcard ./.env))
     include .env
@@ -21,6 +21,7 @@ COMPOSE := docker compose -p $(PROJECT_NAME) --env-file $(ENV_FILE) -f $(COMPOSE
 help:
 	@echo ""
 	@echo "Comandos disponíveis:"
+	@echo "  test        - Executar os testes"
 	@echo "  start-dev   - Iniciar o servidor de desenvolvimento"
 	@echo "  start-db    - Iniciar o banco de dados"
 	@echo "  stop-db     - Parar o banco (mantém os dados)"
@@ -29,6 +30,9 @@ help:
 	@echo "  logs-db     - Ver logs do banco"
 	@echo "  psql        - Abrir o psql dentro do container"
 	@echo ""
+
+test:
+	@go test ./...
 
 start-dev:
 	@echo "Iniciando servidor de desenvolvimento."
