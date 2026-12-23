@@ -25,9 +25,15 @@ func GetUsers(c *gin.Context, db *gorm.DB) {
 
 func GetUserById(c *gin.Context, db *gorm.DB) {
 	userId := c.Param("id")
+
+	if ParseUUID(c, userId) != true {
+		return
+	}
+
 	userFromDB := Users{}
 
 	result := db.First(&userFromDB, "id = ?", userId)
+
 	if result.Error != nil {
 		ResponseError(c, http.StatusNotFound, "Usuário não encontrado", result.Error)
 		return
